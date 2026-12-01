@@ -136,6 +136,33 @@ writes a `folder_created` audit entry. The [FolderForm](forms.md#folderform) val
 `EnsureFolder::handle(Mailbox $mailbox, FolderRole $role, string $fallbackPath)` returns the folder with a role, or the
 folder at the fallback path, and creates it when neither exists. Archive, delete and send use it.
 
+## Deleting folders
+
+```php
+use J87NL\Mailbox\Actions\DeleteFolder;
+
+app(DeleteFolder::class)->handle($folder, $request->user());
+```
+
+`handle(MailboxFolder $folder, ?Authenticatable $user): void`
+
+Deletes an empty folder with the `Custom` role on the server, writes a `folder_deleted` audit entry (the folder path in
+`target_path`) and then removes the `MailboxFolder` row. It refuses with a `ValidationException` on `folder`, before
+touching the server, when the folder:
+
+- has another role than `Custom` (inbox, sent, drafts, trash, junk, archive),
+- has subfolders,
+- has stored messages or a `message_count` above 0,
+- or still holds messages on the server (`STATUS MESSAGES` above 0), for example mail that was never synced.
+
+When the folder no longer exists on the server (deleted in another mail client), only the row is removed and the audit
+entry written. When the server refuses the delete (for example because of subfolders that were never synced), the
+failure is reported and the action refuses with a `ValidationException` on `folder`; the row stays. The audit entry and
+the row removal run in one database transaction.
+
+`deletable(MailboxFolder $folder): bool` runs the same local checks without the server, so a UI can decide whether to
+offer the action. Gate it on `manageMailbox`: the action checks no abilities itself.
+
 ## Reading a message
 
 `FetchMessageBody` loads the body of a cached message without marking it read on the server:

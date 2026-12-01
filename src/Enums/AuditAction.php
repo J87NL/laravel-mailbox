@@ -11,6 +11,7 @@ enum AuditAction: string
     case Archived = 'archived';
     case Deleted = 'deleted';
     case FolderCreated = 'folder_created';
+    case FolderDeleted = 'folder_deleted';
     case Flagged = 'flagged';
     case Linked = 'linked';
     case MailboxCreated = 'mailbox_created';

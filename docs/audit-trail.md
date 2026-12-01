@@ -54,6 +54,7 @@ $history = MailboxAuditEntry::query()
 | `Flagged`        | `flagged`         | `MarkMessages::flag()`             |                           |
 | `Unflagged`      | `unflagged`       | `MarkMessages::unflag()`           |                           |
 | `FolderCreated`  | `folder_created`  | `CreateFolder`                     |                           |
+| `FolderDeleted`  | `folder_deleted`  | `DeleteFolder`                     |                           |
 | `MailboxCreated` | `mailbox_created` | `SaveMailbox`                      | `changed`: field names    |
 | `MailboxUpdated` | `mailbox_updated` | `SaveMailbox`                      | `changed`: field names    |
 | `AccessGranted`  | `access_granted`  | `GrantAccess::handle()`            | `accessor`, `level`       |

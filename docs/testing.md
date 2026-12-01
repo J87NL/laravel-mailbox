@@ -88,7 +88,7 @@ app(SyncMailbox::class)->handle($mailbox);
 
 ## Asserting IMAP operations
 
-`RecordingFolder::$operations` records every flag change, move and destroy on that folder:
+`RecordingFolder::$operations` records every flag change, move and destroy on that folder, and deleting the folder itself:
 
 ```php
 app(MoveMessages::class)->handle($messages, $archive, $user);
@@ -103,6 +103,7 @@ expect($connector->remote($mailbox)->folder('INBOX')->operations)->toBe([
 | `flag`    | `flag`, `operation` (`+` or `-`), `uids` |
 | `move`    | `target`, `uids`                        |
 | `destroy` | `expunge`, `uids`                       |
+| `delete_folder` | none, the folder was deleted with `DeleteFolder` |
 
 `RecordingFolder::message(int $uid)` returns one fake message, for example to check its flags.
 `RecordingFolder::$messageFetches` counts single-message fetches (`find()` and `findOrFail()`), for example to check

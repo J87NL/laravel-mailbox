@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.16.0 - 2026-12-01
+
+- New action `J87NL\Mailbox\Actions\DeleteFolder`: `handle(MailboxFolder $folder, ?Authenticatable $user)` deletes an empty folder with the `Custom` role on the IMAP server, writes a `folder_deleted` audit entry and removes the `MailboxFolder` row. It refuses with a `ValidationException` on `folder` a folder with another role, with subfolders, with stored messages or with messages on the server. A folder that is already gone on the server only loses its row; a delete the server refuses is reported and refused with an error on `folder`. `deletable(MailboxFolder $folder)` runs the local checks for a UI. The action checks no abilities; gate it on `manageMailbox`. See `docs/message-actions.md#deleting-folders`.
+- New audit action `AuditAction::FolderDeleted` (`folder_deleted`) and new translations `audit_folder_deleted`, `folder_delete_failed`, `folder_delete_has_children`, `folder_delete_not_custom` and `folder_delete_not_empty` (nl and en).
+- `J87NL\Mailbox\Testing\RecordingFolder::delete()` records a `delete_folder` operation. See `docs/testing.md#asserting-imap-operations`.
+
 ## 0.15.1 - 2026-11-26
 
 - Requires `symfony/html-sanitizer` ^7.4.24 or ^8.1.12 and `symfony/mailer` ^7.4.24 or ^8.1.12, so a host can no longer resolve versions with the late-November 2026 Symfony advisories: CVE-2026-133756 (meta refresh URLs whose time is followed by other characters are not checked), CVE-2026-133751 (`require_tls` can be bypassed by a man in the middle) and CVE-2026-133755 (replies a man in the middle injects right after STARTTLS are trusted). The mailer 8.0 line has no patched release and is no longer allowed.

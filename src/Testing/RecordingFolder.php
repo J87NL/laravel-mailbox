@@ -72,6 +72,13 @@ class RecordingFolder extends FakeFolder
         return $this->status;
     }
 
+    public function delete(): void
+    {
+        $this->record([
+            'type' => 'delete_folder',
+        ]);
+    }
+
     /**
      * @param  array<string, mixed>  $operation
      */
