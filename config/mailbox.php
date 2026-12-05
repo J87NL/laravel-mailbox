@@ -42,6 +42,13 @@ return [
         ],
     ],
 
+    'copy_outgoing_mail' => [
+        'mailbox' => env('MAILBOX_COPY_OUTGOING_MAIL'),
+        'except' => [],
+        'disk' => env('MAILBOX_COPY_OUTGOING_MAIL_DISK', 'local'),
+        'queue' => env('MAILBOX_COPY_OUTGOING_MAIL_QUEUE'),
+    ],
+
     'contacts' => [
         'providers' => [],
         'scanned_messages' => 500,

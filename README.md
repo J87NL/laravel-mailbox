@@ -63,6 +63,9 @@ All keys live in `config/mailbox.php`; the ones you are most likely to set in `.
 | `spam.max_moves_per_hour` | `MAILBOX_SPAM_MAX_MOVES_PER_HOUR` | `20` | Spam filter moves per mailbox per hour; above it messages are only suggested |
 | `spam.server_headers.flag` | `MAILBOX_SPAM_FLAG_HEADER` | `X-Spam-Flag` | Header with the mail server's spam flag, stored as `server_spam_flag`; `null` disables |
 | `spam.server_headers.score` | `MAILBOX_SPAM_SCORE_HEADER` | `X-Spam-Score` | Header with the mail server's spam score, stored as `server_spam_score`; `null` disables |
+| `copy_outgoing_mail.mailbox` | `MAILBOX_COPY_OUTGOING_MAIL` | empty (off) | Id or address of the mailbox that stores a copy of mail the app sends through Laravel's mailer in Sent, see `docs/sending.md#copies-of-mail-your-app-sends` |
+| `copy_outgoing_mail.except` | | `[]` | Mailable or notification classes that get no Sent copy (for example mailing-list sends) |
+| `copy_outgoing_mail.queue` | `MAILBOX_COPY_OUTGOING_MAIL_QUEUE` | default queue | Queue for `StoreSentCopyJob` |
 | `contacts.providers` | | `[]` | Classes implementing `ProvidesContactSuggestions`, asked for recipient suggestions |
 | `contacts.scanned_messages` | | `500` | Recent messages scanned for "seen" addresses in suggestions |
 | `sync.queue` | `MAILBOX_SYNC_QUEUE` | default queue | Queue for sync jobs |

@@ -122,6 +122,27 @@ FormBuilder's own `default-editor`. Both editors use the FormBuilder `email` pro
 This package only names the editor. The frontend has to install and register it; for the UI package see its
 [installation guide](https://github.com/J87NL/laravel-vue-mailbox/blob/main/docs/installation.md#4-install-the-compose-editor).
 
+## Copying outgoing mail
+
+```php
+'copy_outgoing_mail' => [
+    'mailbox' => env('MAILBOX_COPY_OUTGOING_MAIL'),
+    'except' => [],
+    'disk' => env('MAILBOX_COPY_OUTGOING_MAIL_DISK', 'local'),
+    'queue' => env('MAILBOX_COPY_OUTGOING_MAIL_QUEUE'),
+],
+```
+
+| Key       | Default         | Description                                                                                  |
+|-----------|-----------------|----------------------------------------------------------------------------------------------|
+| `mailbox` | `null` (off)    | Id or email address of the active mailbox that gets a copy of mail sent through Laravel's mailer in its Sent folder |
+| `except`  | `[]`            | Mailable or notification classes (and their subclasses) that get no copy                    |
+| `disk`    | `local`         | Disk that holds the raw message until the queued job stored it; every queue worker must reach it |
+| `queue`   | default queue   | Queue for `StoreSentCopyJob`                                                                 |
+
+Off while `mailbox` is empty. A published config without this block uses the package's block, so the env values still work; add the block to set `except`. See
+[Sending mail](sending.md#copies-of-mail-your-app-sends).
+
 ## Contacts
 
 ```php
@@ -308,6 +329,9 @@ A class implementing `J87NL\Mailbox\Contracts\ProvidesAccessToken`. Required for
 | `MAILBOX_RAW_CACHE_DISK`     | `cache.raw_disk`        | `local`             |
 | `MAILBOX_RAW_CACHE_HOURS`    | `cache.raw_hours`       | `24`                |
 | `MAILBOX_COMPOSE_EDITOR`     | `compose.editor`        | `hugerte`           |
+| `MAILBOX_COPY_OUTGOING_MAIL` | `copy_outgoing_mail.mailbox` | empty (off) |
+| `MAILBOX_COPY_OUTGOING_MAIL_DISK` | `copy_outgoing_mail.disk` | `local`   |
+| `MAILBOX_COPY_OUTGOING_MAIL_QUEUE` | `copy_outgoing_mail.queue` | default queue |
 | `MAILBOX_CONNECTION_READ_TIMEOUT` | `connection.read_timeout` | `15`        |
 | `MAILBOX_CONNECTION_TIMEOUT` | `connection.timeout`    | `10`                |
 | `MAILBOX_DISPLAY_TIMEZONE`   | `display_timezone`      | `app.timezone`      |

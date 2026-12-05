@@ -6,6 +6,7 @@ namespace J87NL\Mailbox;
 
 use Closure;
 use Illuminate\Contracts\Auth\Authenticatable;
+use Illuminate\Mail\Events\MessageSent as LaravelMessageSent;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Gate;
 use J87NL\Mailbox\Access\MailboxAccessResolver;
@@ -21,6 +22,7 @@ use J87NL\Mailbox\Contracts\ResolvesInlineImageUrls;
 use J87NL\Mailbox\Enums\AccessLevel;
 use J87NL\Mailbox\Events\MessageReceived;
 use J87NL\Mailbox\Html\NoInlineImageUrls;
+use J87NL\Mailbox\Listeners\CopyOutgoingMail;
 use J87NL\Mailbox\Listeners\QueueSpamCheck;
 use J87NL\Mailbox\Models\Mailbox;
 use J87NL\Mailbox\Spam\NullSpamClassifier;
@@ -70,6 +72,7 @@ class MailboxServiceProvider extends PackageServiceProvider
     public function packageBooted(): void
     {
         Event::listen(MessageReceived::class, QueueSpamCheck::class);
+        Event::listen(LaravelMessageSent::class, CopyOutgoingMail::class);
 
         $this->app->booted(function (): void {
             self::defineAbilities();

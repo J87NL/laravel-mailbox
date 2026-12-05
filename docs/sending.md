@@ -48,6 +48,60 @@ so nobody sends it twice.
 
 Turn `append_sent` off for Gmail and Microsoft 365: they store sent mail themselves.
 
+Step 3 is the action `J87NL\Mailbox\Actions\StoreSentCopy`: `handle(Mailbox $mailbox, string $message): bool` appends
+a raw message to the Sent folder as described, and returns `false` without doing anything when `append_sent` is off.
+
+## Copies of mail your app sends
+
+Mail your app sends through Laravel's mailer (mailables, notifications, `Mail::raw()`) can get a copy in the Sent folder
+of one mailbox, so the team sees it next to the mail sent from the mailbox. Off by default; name the mailbox by id or
+email address:
+
+```dotenv
+MAILBOX_COPY_OUTGOING_MAIL=info@example.org
+```
+
+On Laravel's `Illuminate\Mail\Events\MessageSent` the listener `CopyOutgoingMail` writes the raw sent message to
+`copy_outgoing_mail.disk` and queues `StoreSentCopyJob` on `copy_outgoing_mail.queue`. The job appends it with
+`StoreSentCopy`, so the copy is byte for byte what the mailer sent, attachments included, flagged `\Seen`, and a sync of
+Sent is queued. The raw file is deleted afterwards. Only the file path travels through the queue, so a large attachment
+never hits a queue payload limit; with several servers, pick a disk every queue worker can read.
+
+- The mailbox must exist and be active. Its `append_sent` flag is honoured: with it off (Gmail, Microsoft 365, which
+  store mail sent over their SMTP themselves) nothing is stored.
+- Storing the copy never fails the send. The send already happened when the listener runs; an error while writing the
+  file or queueing the job is reported with `report()`. The job tries 3 times (after 1 and 5 minutes); after the last
+  failure it logs a warning and deletes the file. On the `sync` queue a failure is reported and the send still succeeds.
+- `SendMessage` sends over its own SMTP transport, not through Laravel's mailer, so its messages never trigger the
+  listener and are stored once.
+- The listener reads only the config; it runs no query while the mail is sent.
+
+### Skipping mail
+
+Two ways to keep a mail out of Sent:
+
+- List the mailable or notification class in `copy_outgoing_mail.except`. Subclasses match too. Use this for mail you do
+  not want stored at all, such as mailing-list sends:
+
+  ```php
+  'except' => [
+      J87NL\Mailing\Mail\CampaignMail::class,
+      J87NL\Mailing\Mail\ConfirmSubscriptionMail::class,
+  ],
+  ```
+
+- Add the header `X-Mailbox-Skip-Sent-Copy` (any value, `CopyOutgoingMail::SKIP_HEADER`) to a single message:
+
+  ```php
+  Mail::to($user)->send(
+      (new OrderShipped($order))->withSymfonyMessage(
+          fn (Email $email) => $email->getHeaders()->addTextHeader(CopyOutgoingMail::SKIP_HEADER, '1'),
+      ),
+  );
+  ```
+
+  The header is sent along with the message; it carries no information about your app.
+
 ## Replies
 
 Pass the original message as `$replyTo`:

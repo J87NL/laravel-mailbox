@@ -2,6 +2,15 @@
 
 Steps per version. The [changelog](https://github.com/J87NL/laravel-mailbox/blob/main/CHANGELOG.md) lists every change.
 
+## 0.17.0
+
+No migration. To store a copy of mail your app sends in Sent, set `MAILBOX_COPY_OUTGOING_MAIL`. A published
+`config/mailbox.php` without the `copy_outgoing_mail` block falls back to the package's block; add it to set `except`.
+See [Copying outgoing mail](configuration.md#copying-outgoing-mail). Without the env value nothing changes.
+
+`SendMessage` takes `StoreSentCopy` instead of `EnsureFolder` in its constructor. Code that resolves it from the
+container needs no change.
+
 ## 0.15.0
 
 Publish the migrations again and migrate: `create_mailbox_spam_verdicts_table` adds the table `mailbox_spam_verdicts`.

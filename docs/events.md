@@ -63,7 +63,9 @@ moves to the junk folder has already been through your listener.
 
 ## MessageSent
 
-`J87NL\Mailbox\Events\MessageSent` fires after `SendMessage` sent a message.
+`J87NL\Mailbox\Events\MessageSent` fires after `SendMessage` sent a message. It is not Laravel's
+`Illuminate\Mail\Events\MessageSent`; the package listens to that one only to
+[copy mail your app sends](sending.md#copies-of-mail-your-app-sends).
 
 ```php
 public function __construct(

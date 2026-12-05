@@ -148,6 +148,21 @@ $sent = $connector->transport->sent[0];
 expect($sent->getSubject())->toBe('Your order');
 ```
 
+A [copy of mail your app sends](sending.md#copies-of-mail-your-app-sends) lands in `$connector->appended` as well. Use
+the `array` mailer and the `sync` queue, fake the disk and set `mailbox.copy_outgoing_mail.mailbox`:
+
+```php
+Storage::fake('local');
+config([
+    'mail.default' => 'array',
+    'mailbox.copy_outgoing_mail.mailbox' => 'team@example.com',
+]);
+
+Mail::to('customer@example.org')->send(new InvoiceMail);
+
+expect($connector->appended[0]['folder'])->toBe('Sent');
+```
+
 ## Simulating failures
 
 ```php

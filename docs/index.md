@@ -41,7 +41,7 @@ package does not implement that contract, so there is no built-in bridge between
   kept for a day so inline images and attachments need no new fetch
 - **Actions** - move, archive, mark as spam, delete, mark read or unread, flag and create folders; the IMAP command runs first,
   then the cache and the audit trail follow
-- **Sending** - SMTP per mailbox with `In-Reply-To` and `References` headers, a copy in Sent and forwarded attachments
+- **Sending** - SMTP per mailbox with `In-Reply-To` and `References` headers, a copy in Sent and forwarded attachments, and optionally a Sent copy of mail the app sends through Laravel's mailer
 - **Access control** - read, write and manage levels per mailbox for users and groups, as Gate abilities
 - **Spam filter** - a hook for your own classifier: measure, suggest or move clear spam to the junk folder, with an
   allowlist that learns from "Not spam", see [Spam filter](spam-filter.md)
