@@ -5,16 +5,13 @@ declare(strict_types=1);
 namespace J87NL\Mailbox\Actions;
 
 use DirectoryTree\ImapEngine\Attachment;
-use DirectoryTree\ImapEngine\Enums\ImapFlag;
 use Illuminate\Contracts\Auth\Authenticatable;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Str;
 use J87NL\Mailbox\Connection\MailboxConnector;
 use J87NL\Mailbox\Enums\AuditAction;
-use J87NL\Mailbox\Enums\FolderRole;
 use J87NL\Mailbox\Events\MessageSent;
 use J87NL\Mailbox\Html\QuotedImages;
-use J87NL\Mailbox\Jobs\SyncFolderJob;
 use J87NL\Mailbox\Models\Mailbox;
 use J87NL\Mailbox\Models\MailboxMessage;
 use Symfony\Component\Mime\Address;
@@ -24,7 +21,7 @@ class SendMessage
 {
     public function __construct(
         private readonly MailboxConnector $connector,
-        private readonly EnsureFolder $ensureFolder,
+        private readonly StoreSentCopy $storeSentCopy,
         private readonly QuotedImages $quotedImages,
         private readonly MarkMessages $markMessages,
         private readonly RecordAudit $audit,
@@ -46,7 +43,7 @@ class SendMessage
         $messageId = trim($email->getHeaders()->get('Message-ID')?->getBodyAsString() ?? '', '<>');
 
         rescue(function () use ($mailbox, $email): void {
-            $this->storeCopy($mailbox, $email);
+            $this->storeSentCopy->handle($mailbox, $email->toString());
         });
 
         if ($replyTo) {
@@ -70,19 +67,6 @@ class SendMessage
         MessageSent::dispatch($mailbox, $messageId, (string) $email->getSubject());
 
         return $messageId;
-    }
-
-    private function storeCopy(Mailbox $mailbox, Email $email): void
-    {
-        if (! $mailbox->append_sent) {
-            return;
-        }
-
-        $sent = $this->ensureFolder->handle($mailbox, FolderRole::Sent, 'Sent');
-
-        $this->connector->append($sent, $email->toString(), [ImapFlag::Seen->value]);
-
-        SyncFolderJob::dispatch($sent->id);
     }
 
     /**
