@@ -1,7 +1,8 @@
 # Spam filter
 
 A hook that lets your app judge incoming mail and move clear spam to the junk folder. The package brings the plumbing:
-the per-mailbox mode, the stored verdicts, the allowlist and the moves. The judging itself is up to your app.
+the per-mailbox mode, the stored verdicts, the allowlist, the blocklist and the moves. The judging itself is up to your
+app.
 
 The filter errs on the safe side. One spam mail too many in the inbox is better than one real mail in the junk folder:
 
@@ -33,10 +34,12 @@ per message for an hour (`ShouldBeUnique`), so a message is never classified or 
 `J87NL\Mailbox\Spam\CheckSpam`:
 
 1. A sender on the [allowlist](#the-allowlist) is not classified: `spam_checked_at` is set, nothing else.
-2. Otherwise your [classifier](#writing-a-classifier) is asked for a verdict.
-3. No verdict, or the classifier throws: the exception is reported, `spam_checked_at` is set and nothing else happens.
+2. A message that matches a [blocklist rule](#the-blocklist) gets score `1.0` and the rule as reason, without asking
+   the classifier. Step 5 decides the rest.
+3. Otherwise your [classifier](#writing-a-classifier) is asked for a verdict.
+4. No verdict, or the classifier throws: the exception is reported, `spam_checked_at` is set and nothing else happens.
    The job does not fail and is not retried, so a broken classifier never moves mail and never loops.
-4. With a score, `spam_score` and `spam_reason` are stored and the mode decides the rest:
+5. With a score, `spam_score` and `spam_reason` are stored and the mode decides the rest:
 
 | Score                                   | `measure` | `suggest`   | `auto`                         |
 |-----------------------------------------|-----------|-------------|--------------------------------|
@@ -251,6 +254,50 @@ that is only `@`. A sender without `@` matches only an entry with exactly that t
 | `manual`   | your app, the default of `add()`                                                           |
 | `not_junk` | the package, when a user marks a message as not spam (see [Not spam](#not-spam))           |
 | `default`  | your app, for entries it ships itself, for example a seeder with partner domains           |
+
+## The blocklist
+
+New mail that matches a blocklist rule is clear spam: `CheckSpam` stores score `1.0` and the reason
+`mailbox::mailbox.spam_blocklist_reason` (in Dutch "Blokkeerregel: afzender spam@example.com", in English
+"Blocklist rule: sender spam@example.com") without asking your classifier. Then the [mode](#modes) decides as for any
+other score: `measure` stores it, `suggest` marks it `suggested`, `auto` moves it to the junk folder within
+`spam.max_moves_per_hour`, and mail a user already read, flagged or answered is only `suggested`.
+
+The [allowlist](#the-allowlist) always wins: an allowlisted sender is never checked against the blocklist. A mailbox
+with the filter `off` never reads the blocklist. The rules of a message are read with one query. When that query fails,
+the error is reported and the classifier is asked as if no rule matched. Only new mail is checked, existing mail is not
+checked again when a rule is added.
+
+A rule (`J87NL\Mailbox\Models\MailboxSpamBlocklistRule`, table `mailbox_spam_blocklist`) applies to one mailbox or,
+with a `null` `mailbox_id`, to every mailbox. Its `type` (`J87NL\Mailbox\Enums\SpamBlocklistType`) decides what its
+`pattern` matches:
+
+| Type      | Pattern                                    | Matches                                                                                  |
+|-----------|--------------------------------------------|------------------------------------------------------------------------------------------|
+| `sender`  | an email address                           | exactly that sender address                                                              |
+| `domain`  | a domain or suffix with at least one dot   | that domain and every subdomain: `edu.br` matches `edu.br` and `sou.unaerp.edu.br`, never `fooedu.br` |
+| `subject` | text of at least 3 characters              | every subject that contains the text, case-insensitive; `%` and `_` are taken literally |
+
+Patterns are trimmed and lowercased when the rule is saved, and a domain loses dots at both ends. A rule is unique per
+mailbox, type and pattern.
+
+`J87NL\Mailbox\Spam\SpamBlocklist::matchFor($message)` returns the first matching rule or `null`.
+`J87NL\Mailbox\Spam\SpamBlocklistRules` holds what a management screen needs:
+
+```php
+use J87NL\Mailbox\Spam\SpamBlocklistRules;
+
+$rules = app(SpamBlocklistRules::class);
+
+$rules->mailboxOptions($user);          // the mailboxes the user manages, plus 'all' with manageMailboxes
+$rules->visibleTo($user)->get();        // rules of those mailboxes and the global rules
+$rules->mayManage($user, $rule);        // the manageSpamBlocklistRule ability
+$rules->save(new MailboxSpamBlocklistRule, $validated, $user); // validated by SpamBlocklistRuleForm
+```
+
+Editing or deleting a rule is gated with the `manageSpamBlocklistRule` ability: `manageMailbox` on the rule's mailbox,
+`manageMailboxes` for a global rule (see [Access control](access.md#abilities)). Validate the input with
+[`SpamBlocklistRuleForm`](forms.md#spamblocklistruleform). The UI package has a management page for it.
 
 ## Writing a classifier
 

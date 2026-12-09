@@ -12,6 +12,7 @@ your app has not defined an ability with the same name.
 | `manageMailbox`    | `Mailbox $mailbox` | Manage: also edit the mailbox settings and its access list. The only one non-admins pass on an inactive mailbox  |
 | `accessAnyMailbox` | none               | True for admins and for users with at least read on an active mailbox                                                            |
 | `manageMailboxes`  | none               | Global: create and delete mailboxes. True for admins only                                                                        |
+| `manageSpamBlocklistRule` | `MailboxSpamBlocklistRule $rule` | Edit or delete a [spam blocklist rule](spam-filter.md#the-blocklist): `manageMailbox` on its mailbox, `manageMailboxes` for a global rule |
 
 A user that [`access.user_query`](#keeping-users-and-groups-out) filters out passes none of these abilities, also when
 their email is in `MAILBOX_ADMINS` and in open mode.
