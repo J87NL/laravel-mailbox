@@ -25,7 +25,9 @@ use J87NL\Mailbox\Html\NoInlineImageUrls;
 use J87NL\Mailbox\Listeners\CopyOutgoingMail;
 use J87NL\Mailbox\Listeners\QueueSpamCheck;
 use J87NL\Mailbox\Models\Mailbox;
+use J87NL\Mailbox\Models\MailboxSpamBlocklistRule;
 use J87NL\Mailbox\Spam\NullSpamClassifier;
+use J87NL\Mailbox\Spam\SpamBlocklistRules;
 use Spatie\LaravelPackageTools\Package;
 use Spatie\LaravelPackageTools\PackageServiceProvider;
 
@@ -94,6 +96,7 @@ class MailboxServiceProvider extends PackageServiceProvider
 
         self::defineUnlessDefined('accessAnyMailbox', fn (?Authenticatable $user): bool => app(MailboxAccessResolver::class)->allowsAny($user));
         self::defineUnlessDefined('manageMailboxes', fn (?Authenticatable $user): bool => app(MailboxAccessResolver::class)->isAdmin($user));
+        self::defineUnlessDefined('manageSpamBlocklistRule', fn (?Authenticatable $user, MailboxSpamBlocklistRule $rule): bool => app(SpamBlocklistRules::class)->mayManage($user, $rule));
     }
 
     private static function defineUnlessDefined(string $ability, Closure $callback): void
