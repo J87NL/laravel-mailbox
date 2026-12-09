@@ -50,6 +50,7 @@ class MailboxServiceProvider extends PackageServiceProvider
                 'create_mailbox_spam_allowlist_table',
                 'add_server_spam_to_mailbox_messages_table',
                 'create_mailbox_spam_verdicts_table',
+                'create_mailbox_spam_blocklist_table',
             ])
             ->hasCommands([
                 AddMailboxCommand::class,
