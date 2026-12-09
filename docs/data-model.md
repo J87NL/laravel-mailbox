@@ -34,7 +34,7 @@ Table `mailboxes`. One row per shared mailbox.
 | `synced_at`       | timestamp, nullable | Last completed sync                                                     |
 | `last_error`      | text, nullable   | The last sync error, or the folders that failed                          |
 
-Relations: `folders()`, `messages()`, `accesses()`, `contacts()`, `templates()`, `auditEntries()`, `spamAllowlist()`.
+Relations: `folders()`, `messages()`, `accesses()`, `contacts()`, `templates()`, `auditEntries()`, `spamAllowlist()`, `spamBlocklist()`.
 
 Helpers:
 
@@ -166,6 +166,20 @@ Table `mailbox_spam_allowlist`. Senders the [spam filter](spam-filter.md#the-all
 
 Relation: `mailbox()`. Deleted with the mailbox.
 
+## MailboxSpamBlocklistRule
+
+Table `mailbox_spam_blocklist`. Rules that make the [spam filter](spam-filter.md#the-blocklist) score new mail as clear
+spam.
+
+| Column       | Notes                                                                                     |
+|--------------|-------------------------------------------------------------------------------------------|
+| `mailbox_id` | Nullable: `null` applies to every mailbox                                                 |
+| `type`       | A `SpamBlocklistType` enum: `sender`, `domain` or `subject`                               |
+| `pattern`    | Lowercased and trimmed; unique with `mailbox_id` and `type`                               |
+| `created_by` | Nullable: the user who added the rule, set to `null` when that user is deleted            |
+
+Relations: `mailbox()` and `creator()` (`mailbox.user_model`). Deleted with the mailbox.
+
 ## MailboxSpamVerdict
 
 Table `mailbox_spam_verdicts`. The last verdict of the [spam filter](spam-filter.md#kept-across-moves) per `Message-ID`
@@ -190,5 +204,5 @@ Table `mailbox_message_links`. Polymorphic links from a `Message-ID` to a model 
 ## Deleting a mailbox
 
 All tables reference `mailboxes` with a cascading foreign key. Deleting a `Mailbox` row removes its folders, cached
-messages, audit trail, access rows, contacts, links, spam allowlist entries and spam verdicts. Mail on the server is
+messages, audit trail, access rows, contacts, links, spam allowlist entries, spam blocklist rules and spam verdicts. Mail on the server is
 untouched.

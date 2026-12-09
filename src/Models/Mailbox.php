@@ -126,6 +126,14 @@ class Mailbox extends Model
     }
 
     /**
+     * @return HasMany<MailboxSpamBlocklistRule, $this>
+     */
+    public function spamBlocklist(): HasMany
+    {
+        return $this->hasMany(MailboxSpamBlocklistRule::class);
+    }
+
+    /**
      * @return HasMany<MailboxTemplate, $this>
      */
     public function templates(): HasMany

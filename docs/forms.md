@@ -149,6 +149,26 @@ new TemplateForm(route('mail.templates.update', [$mailbox, $template]), $templat
 Fields: `name` (required, at most 100 characters), `subject` (optional, at most 250) and `body` (required, the compose
 editor, with the placeholders in its help text). Save the validated data with `SaveTemplate`.
 
+## SpamBlocklistRuleForm
+
+Create or edit a [spam blocklist rule](spam-filter.md#the-blocklist). Pass the mailboxes the user may choose, for
+example `SpamBlocklistRules::mailboxOptions($user)`, which only lists the mailboxes the user manages and adds `all` for
+a global rule when the user passes `manageMailboxes`.
+
+```php
+use J87NL\Mailbox\Forms\SpamBlocklistRuleForm;
+use J87NL\Mailbox\Spam\SpamBlocklistRules;
+
+$options = app(SpamBlocklistRules::class)->mailboxOptions($user);
+
+new SpamBlocklistRuleForm(route('mail.blocklist.store'), $options);                // POST
+new SpamBlocklistRuleForm(route('mail.blocklist.update', $rule), $options, $rule); // PUT
+```
+
+Fields: `mailbox_id` (one of the option keys, `all` for every mailbox), `type` (`sender`, `domain` or `subject`) and
+`pattern` (at most 255 characters, it must fit the type and may not exist yet for that mailbox and type). Save the
+validated data with `SpamBlocklistRules::save()`.
+
 ## EmailEditor
 
 `EmailEditor::make(string $name)` returns a FormBuilder `Wysiwyg` field with the editor from `mailbox.compose.editor`,

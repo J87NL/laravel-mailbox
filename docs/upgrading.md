@@ -2,6 +2,23 @@
 
 Steps per version. The [changelog](https://github.com/J87NL/laravel-mailbox/blob/main/CHANGELOG.md) lists every change.
 
+## 0.18.0
+
+Publish the migrations again and migrate: `create_mailbox_spam_blocklist_table` adds the table
+`mailbox_spam_blocklist` for the [spam blocklist](spam-filter.md#the-blocklist). It does nothing when the table
+already exists, for an app that built the blocklist itself with the same schema.
+
+```bash
+php artisan vendor:publish --tag=mailbox-migrations
+php artisan migrate
+```
+
+Without rules nothing changes. An app whose own classifier checks a blocklist on the same table should drop that
+check: `CheckSpam` now does it before the classifier.
+
+`CheckSpam` takes a new constructor argument (`SpamBlocklist`). Code that resolves it from the container needs no
+change.
+
 ## 0.17.0
 
 No migration. To store a copy of mail your app sends in Sent, set `MAILBOX_COPY_OUTGOING_MAIL`. A published
