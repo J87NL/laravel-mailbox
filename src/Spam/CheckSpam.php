@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace J87NL\Mailbox\Spam;
 
+use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Str;
 use J87NL\Mailbox\Actions\MarkJunk;
@@ -26,6 +27,7 @@ class CheckSpam
         private readonly ClassifiesSpam $classifier,
         private readonly MarkJunk $markJunk,
         private readonly SpamAllowlist $allowlist,
+        private readonly SpamBlocklist $blocklist,
         private readonly SpamVerdictStore $verdicts,
     ) {}
 
@@ -44,7 +46,7 @@ class CheckSpam
             return;
         }
 
-        $verdict = $this->classify($message);
+        $verdict = $this->blocked($message) ?? $this->classify($message);
 
         if (is_null($verdict) || ! $verdict->hasScore()) {
             $this->store($message, null, null);
@@ -59,6 +61,23 @@ class CheckSpam
         }
 
         $this->store($message, $verdict, $status === SpamStatus::Moved ? SpamStatus::Suggested : $status);
+    }
+
+    private function blocked(MailboxMessage $message): ?SpamVerdict
+    {
+        try {
+            $rule = $this->blocklist->matchFor($message);
+        } catch (QueryException $exception) {
+            report($exception);
+
+            return null;
+        }
+
+        if (is_null($rule)) {
+            return null;
+        }
+
+        return new SpamVerdict(1.0, $rule->reason());
     }
 
     private function classify(MailboxMessage $message): ?SpamVerdict
