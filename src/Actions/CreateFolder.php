@@ -11,19 +11,21 @@ use J87NL\Mailbox\Enums\AuditAction;
 use J87NL\Mailbox\Enums\FolderRole;
 use J87NL\Mailbox\Models\Mailbox;
 use J87NL\Mailbox\Models\MailboxFolder;
+use J87NL\Mailbox\Support\PersonalNamespace;
 
 class CreateFolder
 {
     public function __construct(
         private readonly MailboxConnector $connector,
         private readonly RecordAudit $audit,
+        private readonly PersonalNamespace $namespace,
     ) {}
 
     public function handle(Mailbox $mailbox, string $name, ?MailboxFolder $parent, ?Authenticatable $user): MailboxFolder
     {
         $path = $parent
             ? sprintf('%s%s%s', Str::fromImapUtf7($parent->path), $parent->delimiter, $name)
-            : $name;
+            : $this->namespace->apply($mailbox, $name);
 
         $remote = $this->connector->imap($mailbox)->folders()->create($path);
 

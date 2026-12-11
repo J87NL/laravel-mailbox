@@ -8,23 +8,28 @@ use J87NL\Mailbox\Connection\MailboxConnector;
 use J87NL\Mailbox\Enums\FolderRole;
 use J87NL\Mailbox\Models\Mailbox;
 use J87NL\Mailbox\Models\MailboxFolder;
+use J87NL\Mailbox\Support\PersonalNamespace;
 
 class EnsureFolder
 {
     public function __construct(
         private readonly MailboxConnector $connector,
+        private readonly PersonalNamespace $namespace,
     ) {}
 
     public function handle(Mailbox $mailbox, FolderRole $role, string $fallbackPath): MailboxFolder
     {
+        $path = $this->namespace->apply($mailbox, $fallbackPath);
+
         $folder = $mailbox->folderWithRole($role)
+            ?? $mailbox->folders()->where('path', $path)->first()
             ?? $mailbox->folders()->where('path', $fallbackPath)->first();
 
         if ($folder) {
             return $folder;
         }
 
-        $remote = $this->connector->imap($mailbox)->folders()->firstOrCreate($fallbackPath);
+        $remote = $this->connector->imap($mailbox)->folders()->firstOrCreate($path);
 
         return MailboxFolder::query()
             ->create([

@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.19.1 - 2026-12-11
+
+- `CreateFolder` without a parent and `EnsureFolder` now create the folder below `INBOX` when the server keeps every folder there (Dovecot or Courier with a personal namespace prefix, such as `INBOX.Sent` and `INBOX.Trash`). Such a server refused `CREATE Communicatie` with "Client tried to access nonexistent namespace", so creating a top-level folder failed; it now creates `INBOX.Communicatie`. The prefix is derived from the mailbox's synced folders by the new `J87NL\Mailbox\Support\PersonalNamespace` (`prefix(Mailbox)`, `apply(Mailbox, string $path)`): `INBOX` plus the delimiter when every folder besides INBOX lives below it, otherwise nothing, so other servers are unchanged. `EnsureFolder` also finds an existing fallback folder at the prefixed path, for example `INBOX.Junk` for `Junk`. Both actions take `PersonalNamespace` in their constructor; resolve them from the container. See `docs/message-actions.md#creating-folders`.
+
 ## 0.19.0 - 2026-12-11
 
 - A mailbox sync no longer reports every IMAP connection that cannot be opened (`ImapConnectionFailedException`, for example `Unable to connect to ssl://...:993 (Connection timed out)`). Like a read timeout or a closed connection it is listed in `last_error` and the next run tries again, also in `SyncFolderJob` and `FetchOlderMessagesJob`. `SyncMailboxJob` reports these three only once the mailbox has not synced for longer than the new `sync.report_connection_failures_after_minutes` (env `MAILBOX_SYNC_REPORT_CONNECTION_FAILURES_AFTER`, default `30`), counted from `synced_at`, or from `created_at` for a mailbox that never synced. A published config without the key uses 30. See `docs/sync.md#what-a-mailbox-sync-does`.
