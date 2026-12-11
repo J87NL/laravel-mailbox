@@ -170,6 +170,7 @@ $connector->failImap('Connection refused');             // every IMAP connection
 $connector->appendFailure = new RuntimeException('NO'); // storing in Sent fails
 $connector->transport->failure = new RuntimeException('550 rejected'); // SMTP fails
 $connector->supportsUidPlus = false;                    // purge flags \Deleted but does not expunge
+$connector->remote($mailbox)->requiredPrefix = 'INBOX.'; // creating a folder outside INBOX. is refused, like Dovecot
 ```
 
 `imapFailure` can also be set to any `Throwable` directly.

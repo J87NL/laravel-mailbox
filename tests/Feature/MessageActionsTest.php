@@ -115,6 +115,19 @@ it('moves deleted messages outside the trash to the trash', function (): void {
             ->sole()->action)->toBe(AuditAction::Trashed);
 });
 
+it('creates the Trash fallback when a published config has no trash_fallback', function (): void {
+    config(['mailbox.folders' => []]);
+    $mailbox = mailbox();
+    $inbox = folder($mailbox);
+    remoteFolder($mailbox, 'INBOX')->setMessages([remoteMessage(4)]);
+
+    app(DeleteMessages::class)->handle($mailbox, collect([storedMessage($inbox, 4)]), null);
+
+    expect(MailboxFolder::query()
+        ->where('role', FolderRole::Trash)->sole()->path)->toBe('Trash')
+        ->and(remoteFolder($mailbox, 'INBOX')->operations[0]['target'])->toBe('Trash');
+});
+
 it('purges in the trash with UID EXPUNGE of only our uids', function (): void {
     $mailbox = mailbox();
     $trash = folder($mailbox, 'Trash', FolderRole::Trash);

@@ -297,7 +297,9 @@ fall back to their defaults; each case logs a warning. The mode is set per mailb
 
 The folder paths used when a mailbox has no folder with the archive, junk or trash role. A published config without
 `junk_fallback` uses `Junk`. The folder is created on the server
-when it does not exist. See [Message actions](message-actions.md).
+when it does not exist. On a server that keeps every folder below `INBOX` the path gets that prefix, so `Junk` becomes
+`INBOX.Junk`; a path that already starts with it is used as it is. See
+[Message actions](message-actions.md#creating-folders).
 
 ## HTML
 

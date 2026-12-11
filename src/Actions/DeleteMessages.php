@@ -27,7 +27,7 @@ class DeleteMessages
      */
     public function handle(Mailbox $mailbox, Collection $messages, ?Authenticatable $user): int
     {
-        $trash = $this->ensureFolder->handle($mailbox, FolderRole::Trash, (string) config('mailbox.folders.trash_fallback'));
+        $trash = $this->ensureFolder->handle($mailbox, FolderRole::Trash, (string) config('mailbox.folders.trash_fallback', 'Trash'));
 
         [$inTrash, $elsewhere] = $messages->partition(
             fn (MailboxMessage $message): bool => $message->mailbox_folder_id === $trash->id,
