@@ -72,6 +72,7 @@ All keys live in `config/mailbox.php`; the ones you are most likely to set in `.
 | `sync.skip_special_use` | | `\Important`, `\Flagged` | Folders with these special-use attributes (Gmail Important, Starred) are not synced; Gmail All Mail syncs within `sync.initial_days`, add `\All` to skip it |
 | `sync.time_budget_seconds` | `MAILBOX_SYNC_TIME_BUDGET` | `40` | Seconds a sync job works before it stops and leaves the rest to the next run |
 | `sync.job_timeout_seconds` | `MAILBOX_SYNC_JOB_TIMEOUT` | `55` | Timeout of the sync jobs; keep it above the budget and below the queue's `retry_after` |
+| `sync.report_connection_failures_after_minutes` | `MAILBOX_SYNC_REPORT_CONNECTION_FAILURES_AFTER` | `30` | Minutes without a successful sync before a failed IMAP connection is reported |
 
 ## Older messages
 

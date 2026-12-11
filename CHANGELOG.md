@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.19.0 - 2026-12-11
+
+- A mailbox sync no longer reports every IMAP connection that cannot be opened (`ImapConnectionFailedException`, for example `Unable to connect to ssl://...:993 (Connection timed out)`). Like a read timeout or a closed connection it is listed in `last_error` and the next run tries again, also in `SyncFolderJob` and `FetchOlderMessagesJob`. `SyncMailboxJob` reports these three only once the mailbox has not synced for longer than the new `sync.report_connection_failures_after_minutes` (env `MAILBOX_SYNC_REPORT_CONNECTION_FAILURES_AFTER`, default `30`), counted from `synced_at`, or from `created_at` for a mailbox that never synced. A published config without the key uses 30. See `docs/sync.md#what-a-mailbox-sync-does`.
+
 ## 0.18.0 - 2026-12-09
 
 - New spam blocklist. New table `mailbox_spam_blocklist` (model `J87NL\Mailbox\Models\MailboxSpamBlocklistRule`: `mailbox_id` (nullable, `null` applies to every mailbox), `type`, `pattern`, `created_by` (nullable, the user from `mailbox.user_model`), unique per mailbox, type and pattern, deleted with the mailbox) with relation `Mailbox::spamBlocklist()`, and enum `J87NL\Mailbox\Enums\SpamBlocklistType` (`sender`: the exact address, `domain`: a domain or suffix with at least one dot and all its subdomains, so `edu.br` matches `sou.unaerp.edu.br` but not `fooedu.br`, `subject`: text the subject contains, case-insensitive, at least 3 characters) with `label()` and `options()`. Patterns are trimmed and lowercased on save, a domain also loses dots at both ends. See `docs/spam-filter.md#the-blocklist`.
