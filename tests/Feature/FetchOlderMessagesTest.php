@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use DirectoryTree\ImapEngine\Enums\ImapFlag;
 use DirectoryTree\ImapEngine\Exceptions\ImapConnectionClosedException;
+use DirectoryTree\ImapEngine\Exceptions\ImapConnectionFailedException;
 use DirectoryTree\ImapEngine\Exceptions\ImapConnectionTimedOutException;
 use Illuminate\Support\Facades\Bus;
 use Illuminate\Support\Facades\Cache;
@@ -316,4 +317,5 @@ it('lets the job end without failing on a lost IMAP connection and lists it in l
 })->with([
     'timeout' => fn (): Throwable => new ImapConnectionTimedOutException('Stream timed out, no response'),
     'closed' => fn (): Throwable => new ImapConnectionClosedException('Server closed the connection (EOF)'),
+    'failed' => fn (): Throwable => new ImapConnectionFailedException('Unable to connect (Connection timed out)'),
 ]);

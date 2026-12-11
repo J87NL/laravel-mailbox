@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace J87NL\Mailbox\Jobs;
 
 use DirectoryTree\ImapEngine\Exceptions\ImapConnectionClosedException;
+use DirectoryTree\ImapEngine\Exceptions\ImapConnectionFailedException;
 use DirectoryTree\ImapEngine\Exceptions\ImapConnectionTimedOutException;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldBeUnique;
@@ -61,7 +62,7 @@ class FetchOlderMessagesJob implements ShouldBeUnique, ShouldQueue
             if (is_null($fetch->handle($folder))) {
                 $this->release(self::RELEASE_SECONDS);
             }
-        } catch (ImapConnectionClosedException|ImapConnectionTimedOutException $exception) {
+        } catch (ImapConnectionClosedException|ImapConnectionFailedException|ImapConnectionTimedOutException $exception) {
             $this->recordError($folder, $exception);
         } finally {
             $connector->disconnect($folder->mailbox);
