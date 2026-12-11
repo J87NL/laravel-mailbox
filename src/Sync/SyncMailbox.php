@@ -6,6 +6,7 @@ namespace J87NL\Mailbox\Sync;
 
 use DirectoryTree\ImapEngine\Exceptions\ImapConnectionClosedException;
 use DirectoryTree\ImapEngine\Exceptions\ImapConnectionException;
+use DirectoryTree\ImapEngine\Exceptions\ImapConnectionFailedException;
 use DirectoryTree\ImapEngine\Exceptions\ImapConnectionTimedOutException;
 use DirectoryTree\ImapEngine\Exceptions\ImapParserException;
 use DirectoryTree\ImapEngine\Exceptions\ImapStreamException;
@@ -42,8 +43,10 @@ class SyncMailbox
             $budget->reportDeferred([
                 'mailbox_id' => $mailbox->id,
             ]);
-        } catch (ImapConnectionClosedException|ImapConnectionTimedOutException $exception) {
+        } catch (ImapConnectionClosedException|ImapConnectionFailedException|ImapConnectionTimedOutException $exception) {
             $mailbox->update(['last_error' => $exception->getMessage()]);
+
+            $this->reportLastingOutage($mailbox, $exception);
         } catch (Throwable $exception) {
             $mailbox->update(['last_error' => $exception->getMessage()]);
 
@@ -120,6 +123,18 @@ class SyncMailbox
         }
 
         return 2;
+    }
+
+    private function reportLastingOutage(Mailbox $mailbox, ImapConnectionException $exception): void
+    {
+        $lastSuccess = $mailbox->synced_at ?? $mailbox->created_at;
+        $threshold = (int) config('mailbox.sync.report_connection_failures_after_minutes', 30);
+
+        if (! is_null($lastSuccess) && $lastSuccess->greaterThan(now()->subMinutes($threshold))) {
+            return;
+        }
+
+        report($exception);
     }
 
     /**

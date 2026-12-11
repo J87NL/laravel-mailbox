@@ -69,6 +69,7 @@ return [
         'job_timeout_seconds' => (int) env('MAILBOX_SYNC_JOB_TIMEOUT', 55),
         'older_batch_size' => 100,
         'queue' => env('MAILBOX_SYNC_QUEUE'),
+        'report_connection_failures_after_minutes' => (int) env('MAILBOX_SYNC_REPORT_CONNECTION_FAILURES_AFTER', 30),
         'skip_special_use' => [
             '\\Important',
             '\\Flagged',

@@ -5,6 +5,7 @@ declare(strict_types=1);
 use Carbon\CarbonImmutable;
 use DirectoryTree\ImapEngine\Enums\ImapFlag;
 use DirectoryTree\ImapEngine\Exceptions\ImapConnectionClosedException;
+use DirectoryTree\ImapEngine\Exceptions\ImapConnectionFailedException;
 use DirectoryTree\ImapEngine\Exceptions\ImapConnectionTimedOutException;
 use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\Event;
@@ -320,6 +321,38 @@ it('records a timeout while the folder list is fetched without reporting or fail
     Exceptions::assertNothingReported();
 });
 
+it('records a failed connection without reporting while the last sync is recent', function (): void {
+    Exceptions::fake();
+    $mailbox = mailbox(['synced_at' => now()->subMinutes(29)]);
+    test()->connector->imapFailure = new ImapConnectionFailedException('Unable to connect (Connection timed out)');
+
+    app()->call([new SyncMailboxJob($mailbox->id), 'handle']);
+
+    expect($mailbox->refresh()->last_error)->toBe('Unable to connect (Connection timed out)');
+    Exceptions::assertNothingReported();
+});
+
+it('reports a connection failure once the mailbox has not synced for longer than the threshold', function (): void {
+    Exceptions::fake();
+    $mailbox = mailbox(['synced_at' => now()->subMinutes(31)]);
+    test()->connector->imapFailure = new ImapConnectionFailedException('Unable to connect (Connection timed out)');
+
+    app()->call([new SyncMailboxJob($mailbox->id), 'handle']);
+
+    Exceptions::assertReported(ImapConnectionFailedException::class);
+});
+
+it('falls back to the creation time for a mailbox that never synced', function (): void {
+    Exceptions::fake();
+    $mailbox = mailbox();
+    $mailbox->forceFill(['created_at' => now()->subHour()])->save();
+    test()->connector->imapFailure = new ImapConnectionTimedOutException('Stream timed out, no response');
+
+    app()->call([new SyncMailboxJob($mailbox->id), 'handle']);
+
+    Exceptions::assertReported(ImapConnectionTimedOutException::class);
+});
+
 it('lets a folder job end without failing on an IMAP timeout and lists it in last_error', function (): void {
     Exceptions::fake();
     $mailbox = mailbox();
@@ -330,6 +363,18 @@ it('lets a folder job end without failing on an IMAP timeout and lists it in las
 
     expect($folder->refresh()->synced_at)->toBeNull()
         ->and($mailbox->refresh()->last_error)->toBe('INBOX: Stream timed out, no response');
+    Exceptions::assertNothingReported();
+});
+
+it('lets a folder job end without failing when the connection cannot be opened', function (): void {
+    Exceptions::fake();
+    $mailbox = mailbox();
+    $folder = folder($mailbox);
+    test()->connector->imapFailure = new ImapConnectionFailedException('Unable to connect (Connection timed out)');
+
+    app()->call([new SyncFolderJob($folder->id), 'handle']);
+
+    expect($mailbox->refresh()->last_error)->toBe('INBOX: Unable to connect (Connection timed out)');
     Exceptions::assertNothingReported();
 });
 

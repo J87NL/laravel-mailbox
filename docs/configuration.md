@@ -174,7 +174,7 @@ waiting until the queue worker kills the job. It applies to every IMAP command, 
 counts silence, not the total time of a command: a large fetch that keeps sending data is not cut off. Keep it well
 below `sync.job_timeout_seconds` minus `sync.time_budget_seconds`. In a budgeted sync job a read also never waits past
 5 seconds before `sync.job_timeout_seconds`. A sync lists such a timeout, and a connection the server closed, in the
-mailbox's `last_error` without reporting it, see [Synchronization](sync.md#what-a-mailbox-sync-does). Values below 1
+mailbox's `last_error` and only reports it after `sync.report_connection_failures_after_minutes` without a successful sync, see [Synchronization](sync.md#what-a-mailbox-sync-does). Values below 1
 are raised to 1. A published config without `read_timeout` uses 15.
 
 ## Display timezone
@@ -208,6 +208,7 @@ DisplayTime::isToday($message->sent_at);          // "today" in the display time
     'job_timeout_seconds' => (int) env('MAILBOX_SYNC_JOB_TIMEOUT', 55),
     'older_batch_size' => 100,
     'queue' => env('MAILBOX_SYNC_QUEUE'),
+    'report_connection_failures_after_minutes' => (int) env('MAILBOX_SYNC_REPORT_CONNECTION_FAILURES_AFTER', 30),
     'skip_special_use' => [
         '\\Important',
         '\\Flagged',
@@ -226,11 +227,12 @@ DisplayTime::isToday($message->sent_at);          // "today" in the display time
 | `job_timeout_seconds` | `MAILBOX_SYNC_JOB_TIMEOUT` | `55`          | `$timeout` of `SyncMailboxJob`, `SyncFolderJob` and `FetchOlderMessagesJob` |
 | `older_batch_size`    |                            | `100`         | Messages `FetchOlderMessages` fetches per call                              |
 | `queue`               | `MAILBOX_SYNC_QUEUE`       | default queue | Queue for `SyncMailboxJob`, `SyncFolderJob` and `FetchOlderMessagesJob`     |
+| `report_connection_failures_after_minutes` | `MAILBOX_SYNC_REPORT_CONNECTION_FAILURES_AFTER` | `30` | Minutes without a successful sync before `SyncMailboxJob` reports a lost, closed or failed IMAP connection; shorter outages only land in `last_error` |
 | `skip_special_use`    |                            | `\Important`, `\Flagged` | Folders with one of these special-use attributes are not synced, see [Skipped folders](sync.md#skipped-folders); `[]` syncs them, adding `\All` skips Gmail's All Mail again |
 | `step_reserve_seconds` | `MAILBOX_SYNC_STEP_RESERVE` | `5`          | Seconds a sync step needs at least before it starts, when it took less the last time |
 | `time_budget_seconds` | `MAILBOX_SYNC_TIME_BUDGET` | `40`          | Seconds a sync job spends on folders before it stops and leaves the rest to the next run |
 
-A published config without `flag_chunk_size`, `job_timeout_seconds`, `older_batch_size`, `skip_special_use`,
+A published config without `flag_chunk_size`, `job_timeout_seconds`, `older_batch_size`, `report_connection_failures_after_minutes`, `skip_special_use`,
 `step_reserve_seconds` or `time_budget_seconds` uses the defaults. Keep
 `time_budget_seconds` < `job_timeout_seconds` < the `retry_after` of the queue connection (Laravel's default is `90`),
 with room for a step that takes longer than before between the first two: a job that runs longer than its timeout is killed and
@@ -343,5 +345,6 @@ A class implementing `J87NL\Mailbox\Contracts\ProvidesAccessToken`. Required for
 | `MAILBOX_SPAM_SUGGEST_THRESHOLD` | `spam.suggest_threshold` | `0.80`         |
 | `MAILBOX_SYNC_JOB_TIMEOUT`   | `sync.job_timeout_seconds` | `55`             |
 | `MAILBOX_SYNC_QUEUE`         | `sync.queue`            | default queue       |
+| `MAILBOX_SYNC_REPORT_CONNECTION_FAILURES_AFTER` | `sync.report_connection_failures_after_minutes` | `30` |
 | `MAILBOX_SYNC_STEP_RESERVE`  | `sync.step_reserve_seconds` | `5`             |
 | `MAILBOX_SYNC_TIME_BUDGET`   | `sync.time_budget_seconds` | `40`             |

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace J87NL\Mailbox\Jobs;
 
 use DirectoryTree\ImapEngine\Exceptions\ImapConnectionClosedException;
+use DirectoryTree\ImapEngine\Exceptions\ImapConnectionFailedException;
 use DirectoryTree\ImapEngine\Exceptions\ImapConnectionTimedOutException;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldBeUnique;
@@ -63,7 +64,7 @@ class SyncFolderJob implements ShouldBeUnique, ShouldQueue
                 'mailbox_folder_id' => $folder->id,
                 'mailbox_id' => $folder->mailbox_id,
             ]);
-        } catch (ImapConnectionClosedException|ImapConnectionTimedOutException $exception) {
+        } catch (ImapConnectionClosedException|ImapConnectionFailedException|ImapConnectionTimedOutException $exception) {
             $folder->mailbox->update(['last_error' => sprintf('%s: %s', $folder->path, $exception->getMessage())]);
         } finally {
             $connector->disconnect($folder->mailbox);
