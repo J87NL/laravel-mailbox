@@ -134,8 +134,10 @@ Creates the folder on the server (below `$parent` when given, using its delimite
 writes a `folder_created` audit entry. The [FolderForm](forms.md#folderform) validates the name and parent.
 
 Without a parent the folder is created at the top level, except on servers that keep every folder below `INBOX`
-(Dovecot or Courier with a personal namespace prefix, recognised from the synced folders, such as `INBOX.Sent`): there
-`Invoices` becomes `INBOX.Invoices`, because those servers refuse a folder outside INBOX.
+(Dovecot or Courier with a personal namespace prefix): there `Invoices` becomes `INBOX.Invoices`, because those servers
+refuse a folder outside INBOX. The prefix is recognised from the synced folders (every selectable folder besides INBOX,
+such as `INBOX.Sent`, lives below it). When the folders are not synced yet and the server refuses the create with
+"Mailbox name should probably be prefixed with: INBOX.", the folder is created once more with the prefix it names.
 
 `EnsureFolder::handle(Mailbox $mailbox, FolderRole $role, string $fallbackPath)` returns the folder with a role, or the
 folder at the fallback path, and creates it when neither exists. On a server that keeps every folder below `INBOX`

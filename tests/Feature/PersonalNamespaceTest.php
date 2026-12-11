@@ -2,6 +2,12 @@
 
 declare(strict_types=1);
 
+use DirectoryTree\ImapEngine\Connection\ImapCommand;
+use DirectoryTree\ImapEngine\Connection\Responses\TaggedResponse;
+use DirectoryTree\ImapEngine\Connection\Tokens\Atom;
+use DirectoryTree\ImapEngine\Exceptions\ImapCommandException;
+use DirectoryTree\ImapEngine\FolderRepositoryInterface;
+use DirectoryTree\ImapEngine\Support\Str as Utf7;
 use J87NL\Mailbox\Actions\CreateFolder;
 use J87NL\Mailbox\Actions\EnsureFolder;
 use J87NL\Mailbox\Enums\FolderRole;
@@ -81,11 +87,11 @@ it('derives the prefix only when every folder besides INBOX lives below it', fun
     'only INBOX' => [['INBOX'], '.', ''],
     'all below INBOX' => [['INBOX', 'INBOX.Sent', 'INBOX.Drafts'], '.', 'INBOX.'],
     'slash delimiter' => [['INBOX', 'INBOX/Sent'], '/', 'INBOX/'],
-    'lowercase inbox' => [['inbox', 'inbox.Sent'], '.', 'INBOX.'],
     'mixed' => [['INBOX', 'INBOX.Sent', 'Archive'], '.', ''],
     'root folders' => [['INBOX', 'Sent', 'Trash'], '/', ''],
     'gmail' => [['INBOX', '[Gmail]', '[Gmail]/Sent Mail'], '/', ''],
     'INBOX look-alike' => [['INBOX', 'INBOXES'], '.', ''],
+    'stored spelling' => [['inbox', 'inbox.Sent'], '.', 'inbox.'],
 ]);
 
 it('does not prefix INBOX itself or a path that already has the prefix', function (): void {
@@ -95,4 +101,60 @@ it('does not prefix INBOX itself or a path that already has the prefix', functio
     expect($namespace->apply($mailbox, 'INBOX'))->toBe('INBOX')
         ->and($namespace->apply($mailbox, 'INBOX.Junk'))->toBe('INBOX.Junk')
         ->and($namespace->apply($mailbox, 'Junk'))->toBe('INBOX.Junk');
+});
+
+it('ignores folders that cannot be selected, such as a shared namespace root', function (): void {
+    $mailbox = inboxNamespaceMailbox();
+    folder($mailbox, 'shared', FolderRole::Custom, ['delimiter' => '.', 'selectable' => false]);
+
+    expect(app(PersonalNamespace::class)->prefix($mailbox))->toBe('INBOX.');
+});
+
+it('creates a top-level folder below the prefix the server names when no folders are synced yet', function (): void {
+    $mailbox = mailbox();
+    folder($mailbox, 'INBOX', FolderRole::Inbox, ['delimiter' => '.']);
+    test()->connector->remote($mailbox)->requiredPrefix = 'INBOX.';
+
+    $created = app(CreateFolder::class)->handle($mailbox, 'Communicatie', null, null);
+
+    expect($created->path)->toBe('INBOX.Communicatie')
+        ->and(test()->connector->remote($mailbox)->folders()->find('INBOX.Communicatie'))->not->toBeNull();
+});
+
+it('creates a missing fallback folder below the prefix the server names', function (): void {
+    $mailbox = mailbox();
+    test()->connector->remote($mailbox)->requiredPrefix = 'INBOX.';
+
+    $sent = app(EnsureFolder::class)->handle($mailbox, FolderRole::Sent, 'Sent');
+
+    expect($sent->path)->toBe('INBOX.Sent');
+});
+
+it('rethrows a refusal that names no prefix', function (): void {
+    $refusal = ImapCommandException::make(
+        new ImapCommand('TAG1', 'CREATE', ['Archive']),
+        new TaggedResponse([new Atom('TAG1'), new Atom('NO'), new Atom('Mailbox already exists')]),
+    );
+    $folders = Mockery::mock(FolderRepositoryInterface::class);
+    $folders->shouldReceive('create')->once()->with('Archive')->andThrow($refusal);
+    $folders->shouldNotReceive('firstOrCreate');
+
+    expect(fn () => app(PersonalNamespace::class)->create($folders, 'Archive'))
+        ->toThrow(ImapCommandException::class, 'Mailbox already exists');
+});
+
+it('stores a non-ASCII top-level folder below INBOX', function (): void {
+    $mailbox = inboxNamespaceMailbox();
+
+    $created = app(CreateFolder::class)->handle($mailbox, 'Été', null, null);
+
+    expect($created->path)->toBe(Utf7::toImapUtf7('INBOX.Été'));
+});
+
+it('uses a configured fallback path that already has the prefix as it is', function (): void {
+    $mailbox = inboxNamespaceMailbox();
+
+    $archive = app(EnsureFolder::class)->handle($mailbox, FolderRole::Archive, 'INBOX.Archief');
+
+    expect($archive->path)->toBe('INBOX.Archief');
 });

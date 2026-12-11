@@ -23,13 +23,15 @@ class EnsureFolder
 
         $folder = $mailbox->folderWithRole($role)
             ?? $mailbox->folders()->where('path', $path)->first()
-            ?? $mailbox->folders()->where('path', $fallbackPath)->first();
+            ?? ($path === $fallbackPath ? null : $mailbox->folders()->where('path', $fallbackPath)->first());
 
         if ($folder) {
             return $folder;
         }
 
-        $remote = $this->connector->imap($mailbox)->folders()->firstOrCreate($path);
+        $folders = $this->connector->imap($mailbox)->folders();
+
+        $remote = $folders->find($path) ?? $this->namespace->create($folders, $path);
 
         return MailboxFolder::query()
             ->create([

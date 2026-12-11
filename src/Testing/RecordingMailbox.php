@@ -10,6 +10,11 @@ use LogicException;
 
 class RecordingMailbox extends FakeMailbox
 {
+    /**
+     * Refuse to create folders outside this prefix, like Dovecot with a personal namespace prefix such as `INBOX.`.
+     */
+    public ?string $requiredPrefix = null;
+
     public function folders(): FolderRepositoryInterface
     {
         return new RecordingFolderRepository($this, $this->folders);

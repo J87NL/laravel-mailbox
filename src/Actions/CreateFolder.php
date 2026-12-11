@@ -27,7 +27,7 @@ class CreateFolder
             ? sprintf('%s%s%s', Str::fromImapUtf7($parent->path), $parent->delimiter, $name)
             : $this->namespace->apply($mailbox, $name);
 
-        $remote = $this->connector->imap($mailbox)->folders()->create($path);
+        $remote = $this->namespace->create($this->connector->imap($mailbox)->folders(), $path);
 
         $this->audit->forMailbox($mailbox, AuditAction::FolderCreated, $user, targetPath: $remote->path());
 
