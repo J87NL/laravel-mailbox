@@ -7,13 +7,17 @@ use DirectoryTree\ImapEngine\Connection\Responses\TaggedResponse;
 use DirectoryTree\ImapEngine\Connection\Tokens\Atom;
 use DirectoryTree\ImapEngine\Exceptions\ImapCommandException;
 use DirectoryTree\ImapEngine\FolderRepositoryInterface;
+use DirectoryTree\ImapEngine\MailboxInterface;
 use DirectoryTree\ImapEngine\Support\Str as Utf7;
 use J87NL\Mailbox\Actions\CreateFolder;
 use J87NL\Mailbox\Actions\EnsureFolder;
+use J87NL\Mailbox\Connection\MailboxConnector;
 use J87NL\Mailbox\Enums\FolderRole;
 use J87NL\Mailbox\Models\Mailbox;
+use J87NL\Mailbox\Models\MailboxAuditEntry;
 use J87NL\Mailbox\Models\MailboxFolder;
 use J87NL\Mailbox\Support\PersonalNamespace;
+use J87NL\Mailbox\Testing\RecordingFolder;
 
 function inboxNamespaceMailbox(): Mailbox
 {
@@ -157,4 +161,61 @@ it('uses a configured fallback path that already has the prefix as it is', funct
     $archive = app(EnsureFolder::class)->handle($mailbox, FolderRole::Archive, 'INBOX.Archief');
 
     expect($archive->path)->toBe('INBOX.Archief');
+});
+
+function refusal(string $path, string $response): ImapCommandException
+{
+    return ImapCommandException::make(
+        new ImapCommand('TAG2', 'CREATE', [$path]),
+        new TaggedResponse([new Atom('TAG2'), new Atom('NO'), new Atom($response)]),
+    );
+}
+
+it('reads the prefix from the response Dovecot sends', function (): void {
+    $folders = Mockery::mock(FolderRepositoryInterface::class);
+    $folders->shouldReceive('create')->once()->with('Communicatie')->andThrow(refusal('Communicatie', 'Client tried to access nonexistent namespace. (Mailbox name should probably be prefixed with: INBOX.) (0.001 + 0.000 secs).'));
+    $folders->shouldReceive('create')->once()->with('INBOX.Communicatie')->andReturn($created = new RecordingFolder('INBOX.Communicatie'));
+
+    expect(app(PersonalNamespace::class)->create($folders, 'Communicatie'))->toBe($created);
+});
+
+it('does not read a prefix from the folder name in the command', function (): void {
+    $name = 'x (Mailbox name should probably be prefixed with: Y)';
+    $folders = Mockery::mock(FolderRepositoryInterface::class);
+    $folders->shouldReceive('create')->once()->with($name)->andThrow(refusal($name, 'Mailbox already exists'));
+
+    expect(fn () => app(PersonalNamespace::class)->create($folders, $name))
+        ->toThrow(ImapCommandException::class, 'Mailbox already exists');
+});
+
+it('refuses to create a top-level folder that already exists below the prefix the server names', function (): void {
+    $mailbox = mailbox();
+    folder($mailbox, 'INBOX', FolderRole::Inbox, ['delimiter' => '.']);
+    $folders = Mockery::mock(FolderRepositoryInterface::class);
+    $folders->shouldReceive('create')->once()->with('Communicatie')->andThrow(refusal('Communicatie', 'Client tried to access nonexistent namespace. (Mailbox name should probably be prefixed with: INBOX.)'));
+    $folders->shouldReceive('create')->once()->with('INBOX.Communicatie')->andThrow(refusal('INBOX.Communicatie', 'Mailbox already exists'));
+    $folders->shouldNotReceive('find', 'firstOrCreate');
+    $imap = Mockery::mock(MailboxInterface::class);
+    $imap->shouldReceive('folders')->andReturn($folders);
+    $connector = Mockery::mock(MailboxConnector::class);
+    $connector->shouldReceive('imap')->andReturn($imap);
+    app()->instance(MailboxConnector::class, $connector);
+
+    expect(fn () => app(CreateFolder::class)->handle($mailbox, 'Communicatie', null, null))
+        ->toThrow(ImapCommandException::class, 'Mailbox already exists');
+
+    expect(MailboxAuditEntry::query()->count())->toBe(0)
+        ->and(MailboxFolder::query()->where('path', 'INBOX.Communicatie')->exists())->toBeFalse();
+});
+
+it('reuses an existing fallback folder below the prefix the server names', function (): void {
+    $mailbox = mailbox();
+    $remote = test()->connector->remote($mailbox);
+    $remote->requiredPrefix = 'INBOX.';
+    $remote->addFolder(new RecordingFolder('INBOX.Sent'));
+
+    $sent = app(EnsureFolder::class)->handle($mailbox, FolderRole::Sent, 'Sent');
+
+    expect($sent->path)->toBe('INBOX.Sent')
+        ->and(collect($remote->folders()->get())->filter(fn ($folder): bool => $folder->path() === 'INBOX.Sent'))->toHaveCount(1);
 });

@@ -31,7 +31,7 @@ class EnsureFolder
 
         $folders = $this->connector->imap($mailbox)->folders();
 
-        $remote = $folders->find($path) ?? $this->namespace->create($folders, $path);
+        $remote = $folders->find($path) ?? $this->namespace->create($folders, $path, reuseExisting: true);
 
         return MailboxFolder::query()
             ->create([

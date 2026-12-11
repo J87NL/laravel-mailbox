@@ -57,21 +57,22 @@ class PersonalNamespace
     }
 
     /**
-     * Creates the folder, or, when the server refuses it and names the prefix it needs, the folder below that prefix.
+     * Creates the folder, or, when the server refuses it and names the prefix it needs (Dovecot), the folder below that
+     * prefix. With $reuseExisting an existing folder at the prefixed path is returned instead of created again.
      */
-    public function create(FolderRepositoryInterface $folders, string $path): FolderInterface
+    public function create(FolderRepositoryInterface $folders, string $path, bool $reuseExisting = false): FolderInterface
     {
         try {
             return $folders->create($path);
         } catch (ImapCommandException $exception) {
-            $prefix = preg_match(self::HINT, $exception->getMessage(), $matches) === 1 ? $matches[1] : '';
+            $prefix = preg_match(self::HINT, (string) $exception->response(), $matches) === 1 ? $matches[1] : '';
             $prefixed = $this->prefixed($prefix, $path);
 
             if ($prefixed === $path) {
                 throw $exception;
             }
 
-            return $folders->firstOrCreate($prefixed);
+            return ($reuseExisting ? $folders->find($prefixed) : null) ?? $folders->create($prefixed);
         }
     }
 
