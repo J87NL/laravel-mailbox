@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.19.2 - 2026-12-12
+
+- Requires `directorytree/imapengine` ^1.25.12, so a host can no longer resolve versions with GHSA-hx93-g529-299f (IMAP command injection through unescaped `uid()` search values and message flags or keywords).
+
 ## 0.19.1 - 2026-12-11
 
 - `CreateFolder` without a parent and `EnsureFolder` now create the folder below `INBOX` when the server keeps every folder there (Dovecot or Courier with a personal namespace prefix, such as `INBOX.Sent` and `INBOX.Trash`). Such a server refused `CREATE Communicatie` with "Client tried to access nonexistent namespace", so creating a top-level folder failed; it now creates `INBOX.Communicatie`. The prefix is derived from the mailbox's synced folders by the new `J87NL\Mailbox\Support\PersonalNamespace` (`prefix(Mailbox)`, `apply(Mailbox, string $path)`): `INBOX` plus the delimiter, as the server spells it, when every selectable folder besides INBOX lives below it (a `\Noselect` root such as a shared namespace is ignored), otherwise nothing, so other servers are unchanged. When the folders are not synced yet and the server refuses with "Mailbox name should probably be prefixed with: INBOX.", `PersonalNamespace::create(FolderRepositoryInterface, string $path, bool $reuseExisting = false)` creates the folder once more below the prefix the server names (Dovecot only; Courier words its refusal differently); any other refusal is thrown as before. `CreateFolder` never reuses an existing folder this way, `EnsureFolder` does. `EnsureFolder` also finds an existing fallback folder at the prefixed path, for example `INBOX.Junk` for `Junk`. Both actions take `PersonalNamespace` in their constructor; resolve them from the container. See `docs/message-actions.md#creating-folders`.
