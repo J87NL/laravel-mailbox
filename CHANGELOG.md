@@ -1,6 +1,8 @@
 # Changelog
 
-## 0.19.2 - 2026-12-12
+## 0.19.3 - 2026-12-12
+
+Published as 0.19.3: the tag for 0.19.2 was placed on the 0.19.1 commit, so 0.19.2 is the same code as 0.19.1 and still allows `directorytree/imapengine` versions below 1.25.12. Update to 0.19.3.
 
 - Requires `directorytree/imapengine` ^1.25.12, so a host can no longer resolve versions with GHSA-hx93-g529-299f (IMAP command injection through unescaped `uid()` search values and message flags or keywords).
 
