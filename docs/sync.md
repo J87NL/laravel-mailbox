@@ -161,13 +161,15 @@ A folder that fails is reported and skipped; the other folders still sync. A los
 connection the server closed (`Server closed the connection (EOF)`, which Gmail does now and then), is not reported: it is
 only listed in `last_error` and stops the run, and the next run tries again. A connection that cannot be opened at all
 (`Unable to connect to ssl://...:993 (Connection timed out)`) is handled the same way, also by `SyncFolderJob` and
-`FetchOlderMessagesJob`. The same holds while the folder list is fetched, for example on `LOGIN` or `LIST`: the job
-ends without failing. When such a connection error stops a `SyncMailboxJob` while the mailbox has not synced for longer
-than `sync.report_connection_failures_after_minutes` (default 30, counted from `synced_at`, or from `created_at` for a
-mailbox that never synced), it is reported after all, so a mail server that stays down gets noticed. The folder jobs never
-report it. Any other error while the folder list is
-fetched is stored in `last_error` and thrown again. A `SyncFolderJob` that loses its connection this way ends without
-failing as well and lists the folder with the error in `last_error`; the next scheduled sync picks the folder up. The IMAP connection is closed at the end.
+`FetchOlderMessagesJob`, and so is a login the server refuses (`LOGIN` or `AUTHENTICATE` answered with `NO`, such as
+`NO Error processing request`). The same holds while the folder list is fetched, for example on `LOGIN` or `LIST`: the
+job ends without failing. When such an error stops a `SyncMailboxJob` while the mailbox has not synced for longer than
+`sync.report_connection_failures_after_minutes` (default 30, counted from `synced_at`, or from `created_at` for a
+mailbox that never synced), it is reported after all, so a mail server that stays down or wrong credentials get
+noticed. The folder jobs never report it. Any other error while the folder list is fetched, including any other
+command the server refuses, is stored in `last_error` and thrown again. A `SyncFolderJob` that loses its connection
+this way ends without failing as well and lists the folder with the error in `last_error`; the next scheduled sync
+picks the folder up. The IMAP connection is closed at the end.
 
 ## What a folder sync does
 
