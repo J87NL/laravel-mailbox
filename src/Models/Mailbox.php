@@ -37,6 +37,8 @@ use J87NL\Mailbox\Support\RawMessageCache;
  * @property bool $active
  * @property Carbon|null $synced_at
  * @property string|null $last_error
+ * @property Carbon|null $created_at
+ * @property Carbon|null $updated_at
  */
 class Mailbox extends Model
 {
