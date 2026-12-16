@@ -4,18 +4,17 @@ declare(strict_types=1);
 
 namespace J87NL\Mailbox\Jobs;
 
-use DirectoryTree\ImapEngine\Exceptions\ImapConnectionClosedException;
-use DirectoryTree\ImapEngine\Exceptions\ImapConnectionFailedException;
-use DirectoryTree\ImapEngine\Exceptions\ImapConnectionTimedOutException;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldBeUnique;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Bus\Dispatchable;
 use Illuminate\Queue\InteractsWithQueue;
 use J87NL\Mailbox\Connection\MailboxConnector;
+use J87NL\Mailbox\Connection\PassingOutage;
 use J87NL\Mailbox\Models\MailboxFolder;
 use J87NL\Mailbox\Sync\SyncBudget;
 use J87NL\Mailbox\Sync\SyncFolderMessages;
+use Throwable;
 
 class SyncFolderJob implements ShouldBeUnique, ShouldQueue
 {
@@ -64,7 +63,11 @@ class SyncFolderJob implements ShouldBeUnique, ShouldQueue
                 'mailbox_folder_id' => $folder->id,
                 'mailbox_id' => $folder->mailbox_id,
             ]);
-        } catch (ImapConnectionClosedException|ImapConnectionFailedException|ImapConnectionTimedOutException $exception) {
+        } catch (Throwable $exception) {
+            if (! PassingOutage::is($exception)) {
+                throw $exception;
+            }
+
             $folder->mailbox->update(['last_error' => sprintf('%s: %s', $folder->path, $exception->getMessage())]);
         } finally {
             $connector->disconnect($folder->mailbox);

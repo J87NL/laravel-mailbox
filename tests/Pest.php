@@ -2,6 +2,10 @@
 
 declare(strict_types=1);
 
+use DirectoryTree\ImapEngine\Connection\ImapCommand;
+use DirectoryTree\ImapEngine\Connection\Responses\TaggedResponse;
+use DirectoryTree\ImapEngine\Connection\Tokens\Atom;
+use DirectoryTree\ImapEngine\Exceptions\ImapCommandException;
 use DirectoryTree\ImapEngine\Testing\FakeMessage;
 use J87NL\Mailbox\Enums\FolderRole;
 use J87NL\Mailbox\Models\Mailbox;
@@ -13,6 +17,14 @@ use J87NL\Mailbox\Tests\TestCase;
 use Symfony\Component\Mime\Email;
 
 pest()->extend(TestCase::class)->in('Feature', 'Unit');
+
+function refusedImapCommand(string $command): ImapCommandException
+{
+    return ImapCommandException::make(
+        new ImapCommand('TAG1', $command),
+        new TaggedResponse([new Atom('TAG1'), new Atom('NO'), new Atom('Error processing request')]),
+    );
+}
 
 /**
  * @param  array<string, mixed>  $attributes

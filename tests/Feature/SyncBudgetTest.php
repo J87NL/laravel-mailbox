@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use Carbon\CarbonImmutable;
 use DirectoryTree\ImapEngine\Enums\ImapFlag;
+use DirectoryTree\ImapEngine\Exceptions\ImapCommandException;
 use DirectoryTree\ImapEngine\Exceptions\ImapConnectionClosedException;
 use DirectoryTree\ImapEngine\Exceptions\ImapConnectionFailedException;
 use DirectoryTree\ImapEngine\Exceptions\ImapConnectionTimedOutException;
@@ -353,6 +354,35 @@ it('falls back to the creation time for a mailbox that never synced', function (
     Exceptions::assertReported(ImapConnectionTimedOutException::class);
 });
 
+it('records a refused login without reporting while the last sync is recent', function (): void {
+    Exceptions::fake();
+    $mailbox = mailbox(['synced_at' => now()->subMinutes(29)]);
+    test()->connector->imapFailure = refusedImapCommand('LOGIN');
+
+    app()->call([new SyncMailboxJob($mailbox->id), 'handle']);
+
+    expect($mailbox->refresh()->last_error)->toContain('Error processing request');
+    Exceptions::assertNothingReported();
+});
+
+it('reports a refused login once the mailbox has not synced for longer than the threshold', function (): void {
+    Exceptions::fake();
+    $mailbox = mailbox(['synced_at' => now()->subMinutes(31)]);
+    test()->connector->imapFailure = refusedImapCommand('LOGIN');
+
+    app()->call([new SyncMailboxJob($mailbox->id), 'handle']);
+
+    Exceptions::assertReported(ImapCommandException::class);
+});
+
+it('still throws a refused command other than the login', function (): void {
+    $mailbox = mailbox(['synced_at' => now()->subMinutes(5)]);
+    test()->connector->imapFailure = refusedImapCommand('LIST');
+
+    expect(fn () => app()->call([new SyncMailboxJob($mailbox->id), 'handle']))
+        ->toThrow(ImapCommandException::class);
+});
+
 it('lets a folder job end without failing on an IMAP timeout and lists it in last_error', function (): void {
     Exceptions::fake();
     $mailbox = mailbox();
@@ -376,6 +406,27 @@ it('lets a folder job end without failing when the connection cannot be opened',
 
     expect($mailbox->refresh()->last_error)->toBe('INBOX: Unable to connect (Connection timed out)');
     Exceptions::assertNothingReported();
+});
+
+it('lets a folder job end without failing when the server refuses the login', function (): void {
+    Exceptions::fake();
+    $mailbox = mailbox();
+    $folder = folder($mailbox);
+    test()->connector->imapFailure = refusedImapCommand('LOGIN');
+
+    app()->call([new SyncFolderJob($folder->id), 'handle']);
+
+    expect($mailbox->refresh()->last_error)->toContain('INBOX: IMAP command')
+        ->and($mailbox->last_error)->toContain('Error processing request');
+    Exceptions::assertNothingReported();
+});
+
+it('still fails a folder job on a refused command other than the login', function (): void {
+    $folder = folder(mailbox());
+    test()->connector->imapFailure = refusedImapCommand('SELECT');
+
+    expect(fn () => app()->call([new SyncFolderJob($folder->id), 'handle']))
+        ->toThrow(ImapCommandException::class);
 });
 
 it('stops the run on a closed IMAP connection like on a timeout, without reporting it', function (): void {

@@ -318,4 +318,5 @@ it('lets the job end without failing on a lost IMAP connection and lists it in l
     'timeout' => fn (): Throwable => new ImapConnectionTimedOutException('Stream timed out, no response'),
     'closed' => fn (): Throwable => new ImapConnectionClosedException('Server closed the connection (EOF)'),
     'failed' => fn (): Throwable => new ImapConnectionFailedException('Unable to connect (Connection timed out)'),
+    'refused login' => fn (): Throwable => refusedImapCommand('LOGIN'),
 ]);
