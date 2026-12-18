@@ -350,3 +350,14 @@ it('never sends an inline route url', function (string $body): void {
         '<table background="https://app.test/inline/9/logo"><tr><td>x</td></tr></table>',
     ],
 ]);
+
+test('a quote keeps utf-8 text when the html declares another charset', function (string $meta): void {
+    $html = sprintf('%s<p>Ga vóór 14:30 – 17:30 akkoord</p>', $meta);
+
+    expect(app(MessageHtml::class)->quote($html, null, fn (string $contentId): string => $contentId))
+        ->toContain('vóór 14:30 – 17:30')
+        ->and(HtmlFragment::serialize(HtmlFragment::parse($html)))->toContain('vóór 14:30 – 17:30');
+})->with([
+    'http-equiv' => '<meta http-equiv="Content-Type" content="text/html; charset=iso-8859-1">',
+    'charset' => '<meta charset="windows-1252">',
+]);

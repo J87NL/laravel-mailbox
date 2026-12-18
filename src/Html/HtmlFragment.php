@@ -14,6 +14,7 @@ class HtmlFragment
         $document = HTMLDocument::createFromString(
             sprintf('<!DOCTYPE html><html><head></head><body>%s</body></html>', $html),
             LIBXML_NOERROR,
+            'UTF-8',
         );
 
         return $document->body ?? $document->createElement('body');

@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.19.5 - 2026-12-18
+
+- A reply or forward no longer garbles accented letters and dashes of the quoted message (`vóór` became `vÃ³Ã³r`, `–` became `â€“`) when its HTML declares another charset, such as `iso-8859-1` from Outlook.
+
 ## 0.19.4 - 2026-12-16
 
 - A login the IMAP server refuses (`LOGIN` or `AUTHENTICATE` answered with `NO`, for example `NO Error processing request` during a short mail server hiccup) is no longer reported on every run. Like a failed connection it is listed in `last_error`, also by `SyncFolderJob` and `FetchOlderMessagesJob`. `SyncMailboxJob` only reports it once the mailbox has not synced for longer than `sync.report_connection_failures_after_minutes`, so wrong credentials still get reported after that window. Any other refused command is still thrown. See `docs/sync.md#what-a-mailbox-sync-does`.
