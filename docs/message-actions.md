@@ -194,6 +194,7 @@ with many inline images costs one fetch. Concurrent requests for the same messag
 
 | Method                                              | Returns                                                     |
 |-----------------------------------------------------|-------------------------------------------------------------|
+| `source(MailboxMessage $message)`                   | The raw message: every header and the undecoded body        |
 | `attachment(MailboxMessage $message, int $index)`   | The attachment at that index of `attachments`, or `null`    |
 | `attachmentsAt(MailboxMessage $message, array $indexes)` | An attachment (or `null`) per index                    |
 | `inlineAttachments(MailboxMessage $message)`        | Attachments with a Content-ID, keyed by that id             |
@@ -201,6 +202,13 @@ with many inline images costs one fetch. Concurrent requests for the same messag
 
 The attachments are `DirectoryTree\ImapEngine\Attachment` objects with `contents()`, `filename()` and
 `contentType()`.
+
+`source()` returns the message unparsed, with every header as the sender's mail program and the servers on the way
+wrote it (`Subject`, `Received`, `Authentication-Results` and so on), so a user can check what was actually sent. Headers
+with other than ASCII characters stay encoded (`=?utf-8?B?…?=`); decode them for display with `iconv_mime_decode()`. It
+is the fetched message joined as headers, a blank line and the body, so leading and trailing blank lines can differ from
+the bytes on the server.
+Serve it as `text/plain` or as a `.eml` download; it is the sender's content, never render it as HTML.
 
 ### Messages that are gone
 

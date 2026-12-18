@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.19.6 - 2026-12-18
+
+- New `FetchMessageBody::source(MailboxMessage $message)` returns the raw message (every header and the undecoded body, as fetched) for a "show original" view. It uses the same fetch and raw cache as the attachment methods. See `docs/message-actions.md#reading-a-message`.
+
 ## 0.19.5 - 2026-12-18
 
 - A reply or forward no longer garbles accented letters and dashes of the quoted message (`vóór` became `vÃ³Ã³r`, `–` became `â€“`) when its HTML declares another charset, such as `iso-8859-1` from Outlook.

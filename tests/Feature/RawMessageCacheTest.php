@@ -14,6 +14,7 @@ use J87NL\Mailbox\Actions\MarkMessages;
 use J87NL\Mailbox\Actions\MoveMessages;
 use J87NL\Mailbox\Enums\AuditAction;
 use J87NL\Mailbox\Enums\FolderRole;
+use J87NL\Mailbox\Exceptions\MessageGoneException;
 use J87NL\Mailbox\Jobs\FlagRemoteMessagesJob;
 use J87NL\Mailbox\Jobs\SyncFolderJob;
 use J87NL\Mailbox\Models\MailboxAuditEntry;
@@ -253,4 +254,35 @@ it('forgets the raw messages of a folder whose UIDVALIDITY changed', function ()
     app(SyncFolderMessages::class)->handle($message->folder->refresh());
 
     expect(Storage::disk('local')->exists(rawPath($message)))->toBeFalse();
+});
+
+it('returns the raw message with every header from the same fetch as the attachments', function (): void {
+    [$message, $remote] = openedMessage();
+    $fetch = app(FetchMessageBody::class);
+
+    $source = $fetch->source($message);
+    $fetch->attachment($message, 0);
+
+    expect($source)->toContain('Subject: Newsletter')
+        ->and($source)->toContain('From: sender@example.org')
+        ->and($source)->toContain('filename=report.pdf')
+        ->and($remote->messageFetches)->toBe(1)
+        ->and(Storage::disk('local')->get(rawPath($message)))->toBe($source);
+});
+
+it('fetches the raw message every time when the raw cache is switched off', function (): void {
+    config()->set('mailbox.cache.raw_hours', 0);
+    [$message, $remote] = openedMessage();
+    $fetch = app(FetchMessageBody::class);
+
+    expect($fetch->source($message))->toContain('Subject: Newsletter')
+        ->and($fetch->source($message))->toContain('filename=report.pdf')
+        ->and($remote->messageFetches)->toBe(2);
+});
+
+it('throws when the message for its source is gone from the server', function (): void {
+    [$message, $remote] = openedMessage();
+    $remote->setMessages([]);
+
+    expect(fn (): string => app(FetchMessageBody::class)->source($message))->toThrow(MessageGoneException::class);
 });

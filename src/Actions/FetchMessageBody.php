@@ -39,6 +39,14 @@ class FetchMessageBody
         return $message;
     }
 
+    /**
+     * The whole message as fetched (RFC 822: every header, a blank line, the undecoded body), for "show original".
+     */
+    public function source(MailboxMessage $message): string
+    {
+        return (string) $this->remote($message);
+    }
+
     public function attachment(MailboxMessage $message, int $index): ?Attachment
     {
         return $this->remote($message)->attachments()[$index] ?? null;
